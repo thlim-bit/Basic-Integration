@@ -57,8 +57,8 @@
 
         .monster {
             position: absolute;
-            bottom: 10%; 
-            left: 20px; /* Moved to left side under camera */
+            top: 285px; /* Positioned directly below the camera and gesture box */
+            left: 10px; /* Aligned under the left camera column */
             width: 220px;
             height: 220px;
             transition: transform 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
@@ -146,19 +146,15 @@
             position: absolute;
             left: 260px; /* Clear the left column (camera + HUD + dino) */
             right: 40px;
-            top: 50%;
-            transform: translateY(-50%);
-            background-color: rgba(26, 32, 44, 0.9);
-            padding: 2.5rem;
-            border-radius: 1rem;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.7);
+            top: 20px; /* Aligned with the top of the webcam container */
+            padding: 0.5rem 1.5rem;
             text-align: center;
             z-index: 10;
         }
 
         .math-text {
-            font-size: 2.5rem;
-            margin: 1.5rem 0;
+            font-size: 1.65rem;
+            margin: 1rem 0;
             color: #63b3ed;
             display: flex;
             justify-content: center;
@@ -167,36 +163,36 @@
         .options-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 1.5rem;
-            margin-top: 2rem;
+            gap: 1rem;
+            margin-top: 1.5rem;
         }
 
         .option {
             background-color: #2d3748;
             border: 2px solid #4a5568;
-            padding: 1.5rem;
+            padding: 1rem 1.25rem;
             border-radius: 0.5rem;
-            font-size: 1.6rem; 
+            font-size: 1.15rem; 
             transition: all 0.2s;
             display: flex;
             align-items: center;
             overflow-x: auto; 
             cursor: pointer;
-            min-height: 80px;
+            min-height: 64px;
         }
 
         .option-number {
             background-color: #4a5568;
             color: white;
-            width: 35px;
-            height: 35px;
+            width: 28px;
+            height: 28px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             border-radius: 50%;
-            margin-right: 15px;
+            margin-right: 12px;
             font-weight: bold;
-            font-size: 1.4rem;
+            font-size: 1rem;
             flex-shrink: 0;
         }
         
@@ -273,7 +269,7 @@
             
             <!-- Random Monster on Left Side -->
             <div id="monster-sprite" class="monster">
-                <!-- SVG dynamically injected -->
+                <!-- 3D Canvas dynamically injected -->
             </div>
         </div>
 
@@ -311,7 +307,7 @@
         <!-- Start Screen -->
         <div id="start-screen" class="overlay">
             <h1 class="text-5xl font-bold mb-4 text-purple-400">Monster Integration Challenge</h1>
-            <p class="text-xl mb-4 max-w-2xl">Use your camera to answer basic integration problems.<br>Show 1, 2, 3, or 4 fingers to select an option.</p>
+            <p class="text-xl mb-4 max-w-2xl">Use your camera to answer basic integration problems.<br>Show 1, 2, 3, or 4 fingers to select an option (or click an option directly).</p>
             <p class="text-lg text-red-400 mb-6 font-bold">Warning: Wrong answers anger the monsters!</p>
             
             <div id="model-loading" class="mb-4">
@@ -353,7 +349,8 @@
 
         // 3D Scene Variables
         let tRexScene, tRexCamera, tRexRenderer;
-        let tRexGroup, tRexJaw, tRexTail;
+        let tRexGroup, tRexJaw, tRexTail, tRexHead;
+        let isAttacking = false;
         let animationFrameId;
 
         const startScreen = document.getElementById('start-screen');
@@ -372,12 +369,12 @@
         const monsterSprite = document.getElementById('monster-sprite');
         const detectedGestureDiv = document.getElementById('detected-gesture');
 
-        // Color palettes for 3D T-Rex skin variations
+        // Darker, more menacing color palettes for the 3D Terror-Rex
         const tRexSkins = [
-            { body: 0x2f855a, belly: 0x9ae6b4, eye: 0xecc94b }, // Jungle Green
-            { body: 0xc53030, belly: 0xfeb2b2, eye: 0xffffff }, // Crimson Red
-            { body: 0x6b46c1, belly: 0xd6bcfa, eye: 0xfc8181 }, // Fierce Purple
-            { body: 0xdd6b20, belly: 0xfbd38d, eye: 0x3182ce }  // Desert Orange
+            { body: 0x1a1a1a, belly: 0x4a1515, eye: 0xff1e00, spike: 0x8b0000 }, // Obsidian Blood-Scale
+            { body: 0x2b0909, belly: 0x111111, eye: 0xffd700, spike: 0xd97706 }, // Hellfire Crimson
+            { body: 0x1e1b2e, belly: 0x3b1e54, eye: 0x39ff14, spike: 0x9b5de5 }, // Venomous Shadow
+            { body: 0x1c2b21, belly: 0x0f1712, eye: 0xff3b3b, spike: 0x65a30d }  // Swamp Abyssal
         ];
 
         function init3DTRex() {
@@ -387,21 +384,25 @@
             // Setup Scene, Camera, Renderer
             tRexScene = new THREE.Scene();
             tRexCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
-            tRexCamera.position.set(0, 1.2, 5);
-            tRexCamera.lookAt(0, 0.5, 0);
+            tRexCamera.position.set(0, 1.3, 5.2);
+            tRexCamera.lookAt(0, 0.6, 0);
 
             tRexRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
             tRexRenderer.setSize(220, 220);
             tRexRenderer.shadowMap.enabled = true;
             container.appendChild(tRexRenderer.domElement);
 
-            // Lighting
-            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            // Dramatic Rim & Under Lighting for a Scarier Look
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.45);
             tRexScene.add(ambientLight);
 
-            const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+            const dirLight = new THREE.DirectionalLight(0xffeedd, 0.9);
             dirLight.position.set(5, 10, 7);
             tRexScene.add(dirLight);
+
+            const redUnderLight = new THREE.PointLight(0xff2200, 1.2, 10);
+            redUnderLight.position.set(1, -1, 3);
+            tRexScene.add(redUnderLight);
 
             buildTRexMesh(tRexSkins[0]);
             animate3DTRex();
@@ -412,132 +413,231 @@
 
             tRexGroup = new THREE.Group();
 
-            const mainMat = new THREE.MeshStandardMaterial({ color: skin.body, roughness: 0.6, metalness: 0.1 });
-            const bellyMat = new THREE.MeshStandardMaterial({ color: skin.belly, roughness: 0.8 });
-            const eyeMat = new THREE.MeshStandardMaterial({ color: skin.eye, roughness: 0.2 });
-            const toothMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
-            const pupilMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+            const mainMat = new THREE.MeshStandardMaterial({ color: skin.body, roughness: 0.75, metalness: 0.25 });
+            const bellyMat = new THREE.MeshStandardMaterial({ color: skin.belly, roughness: 0.85, metalness: 0.1 });
+            const spikeMat = new THREE.MeshStandardMaterial({ color: skin.spike, roughness: 0.4, metalness: 0.4 });
+            const eyeMat = new THREE.MeshBasicMaterial({ color: skin.eye }); // Glowing demonic eyes
+            const toothMat = new THREE.MeshStandardMaterial({ color: 0xf5f5dc, roughness: 0.25 });
+            const slitPupilMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+            const gumMat = new THREE.MeshStandardMaterial({ color: 0x5c0a0a, roughness: 0.6 });
 
-            // Torso / Body
-            const bodyGeo = new THREE.CylinderGeometry(0.7, 0.5, 1.4, 12);
+            // Muscular Hunched Torso
+            const bodyGeo = new THREE.CylinderGeometry(0.75, 0.55, 1.5, 12);
             const body = new THREE.Mesh(bodyGeo, mainMat);
-            body.rotation.z = -Math.PI / 6;
-            body.position.set(-0.2, 0.6, 0);
+            body.rotation.z = -Math.PI / 4.5; // Deeper, more aggressive forward hunch
+            body.position.set(-0.2, 0.65, 0);
             tRexGroup.add(body);
 
-            // Belly Overlay
-            const bellyGeo = new THREE.SphereGeometry(0.55, 12, 12);
+            // Armored Belly Plates
+            const bellyGeo = new THREE.SphereGeometry(0.58, 12, 12);
             const belly = new THREE.Mesh(bellyGeo, bellyMat);
-            belly.position.set(0.1, 0.5, 0);
-            belly.scale.set(0.8, 1.2, 0.8);
+            belly.position.set(0.12, 0.55, 0);
+            belly.scale.set(0.85, 1.25, 0.85);
             tRexGroup.add(belly);
 
-            // Neck & Head Base
-            const headGroup = new THREE.Group();
-            headGroup.position.set(0.5, 1.4, 0);
-
-            const skullGeo = new THREE.BoxGeometry(0.9, 0.5, 0.55);
-            const skull = new THREE.Mesh(skullGeo, mainMat);
-            skull.position.set(0.2, 0.2, 0);
-            headGroup.add(skull);
-
-            // Snout
-            const snoutGeo = new THREE.BoxGeometry(0.6, 0.4, 0.5);
-            const snout = new THREE.Mesh(snoutGeo, mainMat);
-            snout.position.set(0.8, 0.15, 0);
-            headGroup.add(snout);
-
-            // Eyes
-            const eyeGeo = new THREE.SphereGeometry(0.09, 8, 8);
-            const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
-            leftEye.position.set(0.3, 0.3, 0.28);
-            const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
-            rightEye.position.set(0.3, 0.3, -0.28);
-            
-            const pupilGeo = new THREE.SphereGeometry(0.04, 8, 8);
-            const leftPupil = new THREE.Mesh(pupilGeo, pupilMat);
-            leftPupil.position.set(0.35, 0.3, 0.33);
-            const rightPupil = new THREE.Mesh(pupilGeo, pupilMat);
-            rightPupil.position.set(0.35, 0.3, -0.33);
-
-            headGroup.add(leftEye, rightEye, leftPupil, rightPupil);
-
-            // Animated Lower Jaw
-            tRexJaw = new THREE.Group();
-            tRexJaw.position.set(0.1, -0.05, 0);
-
-            const jawGeo = new THREE.BoxGeometry(0.8, 0.15, 0.45);
-            const jawMesh = new THREE.Mesh(jawGeo, mainMat);
-            jawMesh.position.set(0.4, 0, 0);
-            tRexJaw.add(jawMesh);
-
-            // Sharp Teeth
-            const toothGeo = new THREE.ConeGeometry(0.04, 0.12, 4);
-            for (let i = 0; i < 5; i++) {
-                const toothUpper = new THREE.Mesh(toothGeo, toothMat);
-                toothUpper.rotation.x = Math.PI;
-                toothUpper.position.set(0.3 + i * 0.12, 0.0, 0.22);
-                headGroup.add(toothUpper);
-
-                const toothLower = new THREE.Mesh(toothGeo, toothMat);
-                toothLower.position.set(0.3 + i * 0.12, 0.08, 0.18);
-                tRexJaw.add(toothLower);
+            // Jagged Dorsal Spines down the Back
+            const dorsalGeo = new THREE.ConeGeometry(0.12, 0.45, 5);
+            for (let i = 0; i < 6; i++) {
+                const spine = new THREE.Mesh(dorsalGeo, spikeMat);
+                spine.position.set(-0.85 + i * 0.22, 0.85 + i * 0.12, 0);
+                spine.rotation.z = Math.PI / 5;
+                tRexGroup.add(spine);
             }
 
-            headGroup.add(tRexJaw);
-            tRexGroup.add(headGroup);
+            // Aggressive Predatory Head Group
+            tRexHead = new THREE.Group();
+            tRexHead.position.set(0.55, 1.35, 0);
 
-            // Tail Group
+            // Heavy Armored Skull
+            const skullGeo = new THREE.BoxGeometry(0.95, 0.55, 0.62);
+            const skull = new THREE.Mesh(skullGeo, mainMat);
+            skull.position.set(0.2, 0.2, 0);
+            tRexHead.add(skull);
+
+            // Fierce Brow Ridges & Curved Horns
+            const browGeo = new THREE.BoxGeometry(0.35, 0.12, 0.18);
+            const leftBrow = new THREE.Mesh(browGeo, spikeMat);
+            leftBrow.position.set(0.32, 0.4, 0.28);
+            leftBrow.rotation.z = -0.25;
+            const rightBrow = new THREE.Mesh(browGeo, spikeMat);
+            rightBrow.position.set(0.32, 0.4, -0.28);
+            rightBrow.rotation.z = -0.25;
+            tRexHead.add(leftBrow, rightBrow);
+
+            const hornGeo = new THREE.ConeGeometry(0.08, 0.45, 6);
+            const leftHorn = new THREE.Mesh(hornGeo, spikeMat);
+            leftHorn.position.set(-0.15, 0.55, 0.24);
+            leftHorn.rotation.z = Math.PI / 3;
+            leftHorn.rotation.x = 0.2;
+            const rightHorn = new THREE.Mesh(hornGeo, spikeMat);
+            rightHorn.position.set(-0.15, 0.55, -0.24);
+            rightHorn.rotation.z = Math.PI / 3;
+            rightHorn.rotation.x = -0.2;
+            tRexHead.add(leftHorn, rightHorn);
+
+            // Elongated Predatory Snout
+            const snoutGeo = new THREE.BoxGeometry(0.75, 0.38, 0.52);
+            const snout = new THREE.Mesh(snoutGeo, mainMat);
+            snout.position.set(0.9, 0.16, 0);
+            tRexHead.add(snout);
+
+            // Nasal Horn
+            const nasalHornGeo = new THREE.ConeGeometry(0.06, 0.25, 5);
+            const nasalHorn = new THREE.Mesh(nasalHornGeo, spikeMat);
+            nasalHorn.position.set(1.05, 0.42, 0);
+            nasalHorn.rotation.z = -0.3;
+            tRexHead.add(nasalHorn);
+
+            // Glowing Reptilian Eyes with Vertical Slit Pupils
+            const eyeGeo = new THREE.SphereGeometry(0.095, 10, 10);
+            const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+            leftEye.position.set(0.32, 0.3, 0.3);
+            const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+            rightEye.position.set(0.32, 0.3, -0.3);
+            
+            const slitGeo = new THREE.BoxGeometry(0.03, 0.14, 0.03);
+            const leftPupil = new THREE.Mesh(slitGeo, slitPupilMat);
+            leftPupil.position.set(0.37, 0.3, 0.38);
+            const rightPupil = new THREE.Mesh(slitGeo, slitPupilMat);
+            rightPupil.position.set(0.37, 0.3, -0.38);
+
+            tRexHead.add(leftEye, rightEye, leftPupil, rightPupil);
+
+            // Hinged Lower Jaw with Dark Crimson Interior
+            tRexJaw = new THREE.Group();
+            tRexJaw.position.set(0.15, -0.05, 0);
+
+            const jawGeo = new THREE.BoxGeometry(0.95, 0.16, 0.46);
+            const jawMesh = new THREE.Mesh(jawGeo, mainMat);
+            jawMesh.position.set(0.5, -0.02, 0);
+            tRexJaw.add(jawMesh);
+
+            const tongueGeo = new THREE.BoxGeometry(0.65, 0.06, 0.26);
+            const tongue = new THREE.Mesh(tongueGeo, gumMat);
+            tongue.position.set(0.5, 0.06, 0);
+            tRexJaw.add(tongue);
+
+            // Razor-Sharp Fangs (Both Sides of Upper & Lower Jaws)
+            const fangGeo = new THREE.ConeGeometry(0.045, 0.18, 5);
+            for (let i = 0; i < 6; i++) {
+                // Upper fangs (Left & Right)
+                const upperFangL = new THREE.Mesh(fangGeo, toothMat);
+                upperFangL.rotation.x = Math.PI;
+                upperFangL.position.set(0.35 + i * 0.14, -0.04, 0.23);
+                tRexHead.add(upperFangL);
+
+                const upperFangR = new THREE.Mesh(fangGeo, toothMat);
+                upperFangR.rotation.x = Math.PI;
+                upperFangR.position.set(0.35 + i * 0.14, -0.04, -0.23);
+                tRexHead.add(upperFangR);
+
+                // Lower fangs (Left & Right)
+                const lowerFangL = new THREE.Mesh(fangGeo, toothMat);
+                lowerFangL.position.set(0.38 + i * 0.13, 0.1, 0.2);
+                tRexJaw.add(lowerFangL);
+
+                const lowerFangR = new THREE.Mesh(fangGeo, toothMat);
+                lowerFangR.position.set(0.38 + i * 0.13, 0.1, -0.2);
+                tRexJaw.add(lowerFangR);
+            }
+
+            tRexHead.add(tRexJaw);
+            tRexGroup.add(tRexHead);
+
+            // Whip-like Spiked Tail
             tRexTail = new THREE.Group();
-            tRexTail.position.set(-0.7, 0.8, 0);
-            const tail1Geo = new THREE.ConeGeometry(0.4, 1.2, 8);
+            tRexTail.position.set(-0.75, 0.75, 0);
+            const tail1Geo = new THREE.ConeGeometry(0.42, 1.5, 8);
             const tail1 = new THREE.Mesh(tail1Geo, mainMat);
-            tail1.rotation.z = Math.PI / 2.5;
-            tail1.position.set(-0.5, -0.1, 0);
+            tail1.rotation.z = Math.PI / 2.2;
+            tail1.position.set(-0.65, -0.05, 0);
             tRexTail.add(tail1);
+
+            // Tail Club Spikes
+            const tailSpike1 = new THREE.Mesh(nasalHornGeo, spikeMat);
+            tailSpike1.position.set(-1.3, 0.15, 0.1);
+            tailSpike1.rotation.z = Math.PI / 2;
+            const tailSpike2 = new THREE.Mesh(nasalHornGeo, spikeMat);
+            tailSpike2.position.set(-1.3, 0.15, -0.1);
+            tailSpike2.rotation.z = Math.PI / 2;
+            tRexTail.add(tailSpike1, tailSpike2);
+
             tRexGroup.add(tRexTail);
 
-            // Legs
-            const legGeo = new THREE.CylinderGeometry(0.18, 0.1, 0.9, 8);
+            // Muscular Legs & Taloned Feet
+            const legGeo = new THREE.CylinderGeometry(0.22, 0.12, 0.95, 8);
             const leftLeg = new THREE.Mesh(legGeo, mainMat);
-            leftLeg.position.set(-0.1, 0.0, 0.35);
+            leftLeg.position.set(-0.1, 0.0, 0.38);
             const rightLeg = new THREE.Mesh(legGeo, mainMat);
-            rightLeg.position.set(-0.1, 0.0, -0.35);
+            rightLeg.position.set(-0.1, 0.0, -0.38);
             tRexGroup.add(leftLeg, rightLeg);
 
-            // Feet
-            const footGeo = new THREE.BoxGeometry(0.4, 0.1, 0.25);
+            const footGeo = new THREE.BoxGeometry(0.45, 0.12, 0.28);
             const leftFoot = new THREE.Mesh(footGeo, mainMat);
-            leftFoot.position.set(0.05, -0.45, 0.35);
+            leftFoot.position.set(0.08, -0.45, 0.38);
             const rightFoot = new THREE.Mesh(footGeo, mainMat);
-            rightFoot.position.set(0.05, -0.45, -0.35);
+            rightFoot.position.set(0.08, -0.45, -0.38);
             tRexGroup.add(leftFoot, rightFoot);
 
-            // Tiny T-Rex Arms
-            const armGeo = new THREE.CylinderGeometry(0.06, 0.03, 0.35, 6);
+            // Sharp Foot Claws
+            const clawGeo = new THREE.ConeGeometry(0.035, 0.18, 4);
+            [-0.08, 0, 0.08].forEach(zOffset => {
+                const lClaw = new THREE.Mesh(clawGeo, toothMat);
+                lClaw.rotation.z = -Math.PI / 2.2;
+                lClaw.position.set(0.34, -0.46, 0.38 + zOffset);
+                tRexGroup.add(lClaw);
+
+                const rClaw = new THREE.Mesh(clawGeo, toothMat);
+                rClaw.rotation.z = -Math.PI / 2.2;
+                rClaw.position.set(0.34, -0.46, -0.38 + zOffset);
+                tRexGroup.add(rClaw);
+            });
+
+            // Slasher Arms with Long Claws
+            const armGeo = new THREE.CylinderGeometry(0.07, 0.04, 0.42, 6);
             const leftArm = new THREE.Mesh(armGeo, mainMat);
-            leftArm.rotation.z = -Math.PI / 3;
-            leftArm.position.set(0.45, 0.75, 0.35);
+            leftArm.rotation.z = -Math.PI / 2.6;
+            leftArm.position.set(0.52, 0.72, 0.38);
 
             const rightArm = new THREE.Mesh(armGeo, mainMat);
-            rightArm.rotation.z = -Math.PI / 3;
-            rightArm.position.set(0.45, 0.75, -0.35);
+            rightArm.rotation.z = -Math.PI / 2.6;
+            rightArm.position.set(0.52, 0.72, -0.38);
             tRexGroup.add(leftArm, rightArm);
 
-            // Initial Group Placement & Rotation facing user
-            tRexGroup.rotation.y = Math.PI / 6;
+            const armClawL = new THREE.Mesh(clawGeo, toothMat);
+            armClawL.rotation.z = -Math.PI / 1.5;
+            armClawL.position.set(0.72, 0.62, 0.38);
+            const armClawR = new THREE.Mesh(clawGeo, toothMat);
+            armClawR.rotation.z = -Math.PI / 1.5;
+            armClawR.position.set(0.72, 0.62, -0.38);
+            tRexGroup.add(armClawL, armClawR);
+
+            // Initial Group Placement & Menacing Angle
+            tRexGroup.rotation.y = Math.PI / 5;
             tRexScene.add(tRexGroup);
         }
 
         function animate3DTRex() {
             animationFrameId = requestAnimationFrame(animate3DTRex);
-            const time = Date.now() * 0.003;
+            const time = Date.now() * 0.004;
 
             if (tRexGroup) {
-                // Subtle breathing and tail sway animation
-                tRexGroup.position.y = Math.sin(time * 2) * 0.05;
-                if (tRexTail) tRexTail.rotation.y = Math.sin(time * 1.5) * 0.15;
-                if (tRexJaw) tRexJaw.rotation.z = -Math.abs(Math.sin(time * 2.5)) * 0.18;
+                // Heavy, stalking breathing and aggressive head sway
+                tRexGroup.position.y = Math.sin(time * 2.2) * 0.06;
+                if (tRexTail) tRexTail.rotation.y = Math.sin(time * 1.8) * 0.22;
+                
+                if (isAttacking) {
+                    // Ferocious roaring shake when lunging!
+                    if (tRexJaw) tRexJaw.rotation.z = -0.65 + Math.sin(time * 25) * 0.08;
+                    if (tRexHead) tRexHead.rotation.x = Math.sin(time * 30) * 0.12;
+                } else {
+                    // Snarling jaw snap & menacing head tilt
+                    if (tRexJaw) tRexJaw.rotation.z = -0.15 - Math.abs(Math.sin(time * 2.5)) * 0.22;
+                    if (tRexHead) {
+                        tRexHead.rotation.x = Math.sin(time * 1.5) * 0.06;
+                        tRexHead.rotation.z = Math.cos(time * 1.2) * 0.05;
+                    }
+                }
             }
 
             if (tRexRenderer && tRexScene && tRexCamera) {
@@ -572,8 +672,10 @@
                 modelLoading.innerHTML = `
                     <div class="text-red-400 font-bold p-4 bg-red-900 bg-opacity-50 rounded">
                         <p>Camera access denied or model failed to load.</p>
-                        <p class="text-sm mt-2">Allow camera access and refresh the page.</p>
+                        <p class="text-sm mt-2">Allow camera access and refresh the page, or click Start to play with mouse clicks.</p>
                     </div>`;
+                startBtn.classList.remove('hidden');
+                init3DTRex();
             }
         }
 
@@ -829,8 +931,10 @@
             victoryScreen.classList.add('hidden');
             
             gamePanel.classList.remove('hidden');
-            webcamContainer.classList.remove('hidden');
-            detectedGestureDiv.classList.remove('hidden');
+            if (model) {
+                webcamContainer.classList.remove('hidden');
+                detectedGestureDiv.classList.remove('hidden');
+            }
             hud.classList.remove('hidden');
             
             currentLevel = 1;
@@ -922,12 +1026,13 @@
         }
 
         function triggerMonsterAttack() {
+            isAttacking = true;
             monsterSprite.classList.add('attack');
             document.body.classList.add('damage'); 
-            if (tRexJaw) tRexJaw.rotation.z = -0.5; // Roar wide open on attack
         }
 
         function resetMonster() {
+            isAttacking = false;
             monsterSprite.classList.remove('attack');
             document.body.classList.remove('damage');
         }
